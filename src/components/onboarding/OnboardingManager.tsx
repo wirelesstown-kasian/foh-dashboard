@@ -4,13 +4,14 @@ import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 
-type Company = { legal_name: string; dba: string; street: string; city: string; state: string; postal_code: string; ein: string; records_email: string }
+import { RestaurantProfile, type Company } from '@/components/reporting/RestaurantProfile'
+
 type Case = { id: string; email: string; status: string; first_name: string | null; last_name: string | null; phone: string | null; role: string | null; primary_department: string | null; schedule_departments: string[] | null; hourly_wage: number | null; guaranteed_hourly: number | null; tip_pool_hourly_rate: number | null; tip_eligible: boolean | null; commission_enabled: boolean; commission_note: string | null; activation_date: string | null; application_path: string | null; employee_id: string | null; record_email_sent_at: string | null; selected_documents: string[]; last_invite_sent_at: string | null; last_invite_email: string | null }
 type Material = { id: string; kind: string; title: string; version: number; file_name: string; is_current: boolean; published_at: string | null; acknowledgment_type: string; required: boolean; departments: string[] | null }
 type Document = { id: string; case_id: string; kind: string; file_name: string; manager_verified_at: string | null }
 type Ack = { id: string; case_id: string; material_id: string; acknowledged_at: string; quiz_score: number | null }
 type Employee = { id: string; name: string; email: string; primary_department: string | null; schedule_departments: string[] | null }
-type Data = { company: Company; cases: Case[]; materials: Material[]; documents: Document[]; acknowledgments: Ack[]; employees: Employee[] }
+type Data = { company: Company & { updated_at?: string }; cases: Case[]; materials: Material[]; documents: Document[]; acknowledgments: Ack[]; employees: Employee[] }
 type Definition = { key: string; label: string; is_active: boolean }
 const input = 'w-full rounded-md border px-3 py-2 text-sm'
 
@@ -23,9 +24,6 @@ export function OnboardingManager() {
   const [busy, setBusy] = useState(false)
   const [email, setEmail] = useState('')
   const [selectedDocuments, setSelectedDocuments] = useState<string[] | null>(null)
-  const [company, setCompany] = useState<Company | null>(null)
-  const [companyEditing, setCompanyEditing] = useState(false)
-  const [companyPin, setCompanyPin] = useState('')
   const [material, setMaterial] = useState({ kind: 'handbook', title: 'Employee Handbook', acknowledgment_type: 'signature', required: true, effective_date: new Date().toISOString().slice(0, 10), departments: '', question: '', option1: '', option2: '', option3: '', correct: '0' })
   const [materialFile, setMaterialFile] = useState<File | null>(null)
   const [caseEdits, setCaseEdits] = useState<Record<string, Partial<Case>>>({})
@@ -37,7 +35,7 @@ export function OnboardingManager() {
     const res = await fetch('/api/onboarding', { cache: 'no-store' })
     const json = await res.json()
     if (!res.ok) throw new Error(json.error ?? 'Could not load onboarding')
-    setData(json); setCompany(json.company)
+    setData(json)
     setSelectedDocuments(previous => previous ?? ['w4', 'i9', ...json.materials.filter((item: Material) => item.is_current).map((item: Material) => item.id)])
   }, [])
   useEffect(() => {
@@ -55,7 +53,6 @@ export function OnboardingManager() {
       const json = await res.json()
       if (!res.ok) throw new Error(json.error ?? 'Request failed')
       await refresh(); if (method === 'POST' && json.id) setSelectedCaseId(json.id)
-      if (body.action === 'company') { setCompanyEditing(false); setCompanyPin('') }
       if (body.action === 'reissue_material' && typeof body.id === 'string') setReissueRecipients(old => ({ ...old, [body.id as string]: '' }))
       if (body.action === 'issue_material' && typeof body.id === 'string') setIssueMaterials(old => ({ ...old, [body.id as string]: '' }))
       if (body.action === 'cancel_invite') setSelectedCaseId('')
@@ -154,10 +151,7 @@ export function OnboardingManager() {
     </div>
     <div className="grid gap-5 lg:grid-cols-2">
       <div className="space-y-3 rounded-lg border p-5"><h3 className="text-lg font-semibold">Create onboarding</h3><label className="text-sm">Employee email<input type="email" className={input} value={email} onChange={e => setEmail(e.target.value)} /></label><div className="space-y-1 text-sm"><p className="font-medium">Documents to show after application</p>{[{ id: 'w4', title: 'W-4' }, { id: 'i9', title: 'I-9' }, ...(data?.materials.filter(row => row.is_current).map(row => ({ id: row.id, title: `${row.title} v${row.version}` })) ?? [])].map(item => <label key={item.id} className="block"><input type="checkbox" checked={(selectedDocuments ?? []).includes(item.id)} onChange={e => setSelectedDocuments(old => e.target.checked ? [...(old ?? []), item.id] : (old ?? []).filter(id => id !== item.id))} /> {item.title}</label>)}</div><button disabled={busy || !email.trim()} className="rounded-md bg-blue-700 px-4 py-2 text-sm text-white disabled:opacity-50" onClick={async () => { if (window.confirm(`Send one application invitation to ${email.trim()}?`) && await jsonRequest('POST', { email, selected_documents: selectedDocuments ?? [] })) setEmail('') }}>Send invitation to this employee</button></div>
-      <div className="space-y-3 rounded-lg border p-5"><h3 className="text-lg font-semibold">Company information</h3><p className="text-xs text-muted-foreground">Used for onboarding paperwork. Changes are saved with history; previous signed records keep their original details.</p>
-        {company && <div className="grid gap-2 sm:grid-cols-2">{(['legal_name','dba','street','city','state','postal_code','ein','records_email'] as const).map(key => <label key={key} className="text-xs capitalize">{key.replace('_',' ')}<input className={input} disabled={!companyEditing} type={key === 'ein' ? 'password' : 'text'} value={company[key]} onChange={e => setCompany({ ...company, [key]: e.target.value })} /></label>)}</div>}
-        {!companyEditing ? <button className="rounded-md border px-4 py-2 text-sm" onClick={() => setCompanyEditing(true)}>Edit company details</button> : <div className="flex flex-wrap items-end gap-2"><label className="text-sm">Confirm manager PIN<input type="password" inputMode="numeric" maxLength={4} className={input} value={companyPin} onChange={e => setCompanyPin(e.target.value)} /></label><button disabled={busy || !company || !/^\d{4}$/.test(companyPin)} className="rounded-md border px-4 py-2 text-sm disabled:opacity-50" onClick={() => company && jsonRequest('PATCH', { action: 'company', ...company, manager_pin: companyPin })}>Save company details</button><button className="rounded-md border px-4 py-2 text-sm" onClick={() => { setCompanyEditing(false); setCompany(data?.company ?? null); setCompanyPin('') }}>Cancel</button></div>}
-      </div>
+      {data?.company && <RestaurantProfile initial={data.company} key={data.company.updated_at} />}
     </div>
     <div className="space-y-4 rounded-lg border p-5"><div><h3 className="text-lg font-semibold">Handbook and training library</h3><p className="text-sm text-muted-foreground">Upload, preview, then publish a version. Earlier versions and acknowledgments remain in the record. Review the supplied handbook’s service mistake tip deduction language before publishing it.</p></div>
       <div className="grid gap-3 md:grid-cols-3">

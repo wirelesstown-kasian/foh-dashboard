@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import { Popover as BasePopover } from '@base-ui/react/popover'
 import Image from 'next/image'
 import { usePathname, useRouter } from 'next/navigation'
 import { cn } from '@/lib/utils'
@@ -23,7 +24,6 @@ import {
 
 const publicTabs = [
   { label: 'Task Board', href: '/', icon: LayoutDashboard },
-  { label: 'Prep Board', href: '/prep', icon: ClipboardList },
   { label: 'Leaderboard', href: '/leaderboard', icon: Trophy },
   { label: 'Review', href: '/review-board', icon: MessageSquareQuote },
   { label: 'Schedule', href: '/schedule', icon: Calendar },
@@ -32,9 +32,26 @@ const publicTabs = [
 
 const adminPaths = ['/admin', '/task-admin', '/staffing', '/onboarding', '/schedule-planning', '/roles-departments', '/reporting', '/email-settings']
 
+function PrepBoardLink() {
+  const pathname = usePathname()
+  const router = useRouter()
+  return (
+    <BasePopover.Close
+      className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-sm font-medium hover:bg-violet-50"
+      onClick={() => {
+        if (pathname === '/prep') window.dispatchEvent(new Event('prep-lock'))
+        else router.push('/prep')
+      }}
+    >
+      <ClipboardList className="h-4 w-4" />
+      Prep Board
+    </BasePopover.Close>
+  )
+}
+
 export function TabNav() {
   const pathname = usePathname()
-  if (pathname.startsWith('/onboarding/')) return null
+  if (pathname.startsWith('/onboarding/') || pathname === '/eod-test') return null
   return <DashboardNavigation pathname={pathname} />
 }
 
@@ -220,6 +237,7 @@ function DashboardNavigation({ pathname }: { pathname: string }) {
                     {adminNeedsSetup ? 'Setup Admin' : 'Admin Board'}
                     {adminUnlocked && <Lock className="ml-auto h-3.5 w-3.5 text-emerald-600" />}
                   </button>
+                  <PrepBoardLink />
                   <button
                     onClick={handleLogout}
                     className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-sm font-medium text-red-700 hover:bg-red-50"
@@ -253,7 +271,6 @@ function DashboardNavigation({ pathname }: { pathname: string }) {
               <Link
                 key={href}
                 href={href}
-                onClick={href==='/prep'&&active?()=>window.dispatchEvent(new Event('prep-lock')):undefined}
                 className={cn(
                   'flex items-center gap-1.5 px-3 py-2 rounded-md text-sm font-medium transition-colors whitespace-nowrap shrink-0',
                   active ? 'bg-amber-500 text-white' : 'text-gray-300 hover:bg-gray-700 hover:text-white'
@@ -296,7 +313,6 @@ function DashboardNavigation({ pathname }: { pathname: string }) {
               <Link
                 key={href}
                 href={href}
-                onClick={href==='/prep'&&active?()=>window.dispatchEvent(new Event('prep-lock')):undefined}
                 className={cn(
                   'flex items-center gap-2 px-4 py-2.5 rounded-md text-sm font-medium transition-colors whitespace-nowrap',
                   active ? 'bg-amber-500 text-white' : 'text-gray-300 hover:bg-gray-700 hover:text-white'
@@ -336,6 +352,7 @@ function DashboardNavigation({ pathname }: { pathname: string }) {
                     {adminNeedsSetup ? 'Setup Admin' : 'Admin Board'}
                     {adminUnlocked && <Lock className="ml-auto h-3.5 w-3.5 text-emerald-600" />}
                   </button>
+                  <PrepBoardLink />
                   <button
                     onClick={handleLogout}
                     className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-sm font-medium text-red-700 hover:bg-red-50"

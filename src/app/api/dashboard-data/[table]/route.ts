@@ -15,7 +15,7 @@ export const dynamic = 'force-dynamic'
 
 type Context = { params: Promise<{ table: string }> }
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'https://gnaubgccxjbgxrtmffhp.supabase.co'
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'https://unconfigured.invalid'
 
 async function readExisting(table: string, id: string, key: string) {
   const url = new URL(`/rest/v1/${table}`, supabaseUrl)

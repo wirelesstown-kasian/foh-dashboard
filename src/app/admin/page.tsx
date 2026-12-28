@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { Bell, ClipboardList, Users, CalendarDays, BarChart3, LogOut, MailCheck, BriefcaseBusiness, DollarSign, FileClock, LayoutDashboard, ListChecks, ReceiptText, HandCoins, Gift, UserRoundPlus } from 'lucide-react'
+import { Store, Bell, ClipboardList, Users, CalendarDays, BarChart3, LogOut, MailCheck, BriefcaseBusiness, DollarSign, FileClock, LayoutDashboard, ListChecks, ReceiptText, HandCoins, Gift, UserRoundPlus } from 'lucide-react'
 
 const adminGroups = [
   {
@@ -46,6 +46,7 @@ const adminGroups = [
     description: 'Sales, payroll, and email reporting controls.',
     links: [
       { label: 'Dashboard', href: '/reporting/dashboard', icon: LayoutDashboard },
+      { label: 'Restaurant Profile', href: '/reporting/restaurant-profile', icon: Store },
       { label: 'Wage Report', href: '/reporting/wages', icon: DollarSign },
       { label: 'Payroll Payouts', href: '/reporting/payroll-payouts', icon: DollarSign },
       { label: 'Roles and Departments', href: '/roles-departments', icon: BriefcaseBusiness },

@@ -38,7 +38,7 @@ function isStale(lock: LockRecord | null) {
 
 export function AppInstanceGuard({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
-  if (pathname.startsWith('/onboarding/')) return children
+  if (pathname.startsWith('/onboarding/') || pathname === '/eod-test') return children
   return <DashboardInstanceGuard>{children}</DashboardInstanceGuard>
 }
 

@@ -1,0 +1,250 @@
+.shift-test {
+  --ink: #152e38;
+  --teal: #076558;
+  background: #f2f5f4;
+  color: var(--ink);
+  font: 16px/1.45 system-ui;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+.shift-test * {
+  box-sizing: border-box;
+}
+.shift-test header,
+.shift-test nav,
+.shift-test .actions,
+.shift-test .check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.shift-test header {
+  background: var(--ink);
+  padding: 14px 4%;
+  color: white;
+}
+.shift-test header strong {
+  font-size: 22px;
+}
+.shift-test .sample {
+  font-size: 12px;
+  font-weight: bold;
+  color: #ffe197;
+  margin-right: auto;
+}
+.shift-test nav {
+  background: white;
+  padding: 8px 4%;
+  border-bottom: 1px solid #d5e0df;
+  overflow-x: auto;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+.shift-test button,
+.shift-test input,
+.shift-test select,
+.shift-test a {
+  font: inherit;
+  border: 1px solid #cbd9d7;
+  min-height: 44px;
+  background: white;
+  border-radius: 9px;
+  padding: 10px 14px;
+  color: var(--ink);
+}
+.shift-test button,
+.shift-test a {
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.shift-test nav button {
+  border-color: transparent;
+}
+.shift-test button[aria-pressed='true'],
+.shift-test .primary {
+  background: var(--teal);
+  color: white;
+  border-color: transparent;
+}
+.shift-test button:disabled,
+.shift-test fieldset:disabled input {
+  opacity: 0.53;
+  cursor: default;
+}
+.shift-test button:hover:not(:disabled) {
+  border-color: var(--teal);
+}
+.shift-body {
+  overflow: auto;
+  flex: 1;
+  min-height: 0;
+}
+.shift-test .content {
+  max-width: 1030px;
+  margin: auto;
+  padding: 22px 22px 80px;
+}
+.shift-test .context,
+.shift-test p,
+.shift-test .tile span {
+  font-size: 15px;
+  color: #4e6568;
+  margin: 8px 0 15px;
+}
+.shift-test h1 {
+  font-size: clamp(25px, 3vw, 34px);
+  font-weight: 740;
+  letter-spacing: -0.7px;
+  margin: 10px 0 16px;
+}
+.shift-test h2,
+.shift-test .tile strong {
+  font-size: 20px;
+  font-weight: 700;
+  margin: 0 0 10px;
+}
+.shift-test .actions {
+  margin: 16px 0;
+}
+.shift-test article,
+.shift-test button.tile {
+  border: 1px solid #dae3e2;
+  background: white;
+  padding: 22px;
+  border-radius: 14px;
+  margin-bottom: 16px;
+  text-align: left;
+}
+.shift-test .cards,
+.shift-test .fields,
+.shift-test .tablemap,
+.shift-test .figures {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.shift-test .tile span,
+.shift-test .tile strong,
+.shift-test small,
+.shift-test label {
+  display: block;
+}
+.shift-test .tile span {
+  margin: 4px 0;
+}
+.shift-test fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.shift-test .fields label {
+  font-size: 14px;
+  font-weight: 600;
+  min-width: 0;
+}
+.shift-test .fields input,
+.shift-test .fields select {
+  display: block;
+  margin-top: 4px;
+  width: 100%;
+  min-width: 0;
+  font-size: 17px;
+  font-weight: 450;
+}
+.shift-test .check {
+  margin: 16px 0;
+}
+.shift-test .check input {
+  min-height: 22px;
+  width: 22px;
+  accent-color: var(--teal);
+}
+.shift-test .note {
+  padding: 12px;
+  border-radius: 8px;
+  color: #783f14;
+  background: #fff0d1;
+}
+.shift-test .tablemap {
+  grid-template-columns: repeat(4, 1fr);
+  margin-bottom: 22px;
+}
+.shift-test .tablemap button {
+  min-height: 84px;
+  font-size: 21px;
+}
+.shift-test .figures {
+  grid-template-columns: repeat(3, 1fr);
+  margin: 12px 0;
+}
+.shift-test .figures div {
+  border-radius: 10px;
+  padding: 14px;
+  background: #eaf5f1;
+}
+.shift-test .figures strong {
+  font-size: 22px;
+}
+.shift-test .sheet {
+  overflow-x: auto;
+}
+.shift-test table {
+  width: 100%;
+  border-collapse: collapse;
+  white-space: nowrap;
+}
+.shift-test th,
+.shift-test td {
+  padding: 11px;
+  text-align: right;
+  border-bottom: 1px solid #dae4e2;
+}
+.shift-test th:first-child,
+.shift-test td:first-child {
+  text-align: left;
+}
+.shift-test .library form,
+.shift-test .library > div {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 18px 0;
+}
+.shift-test .library input {
+  max-width: 100%;
+}
+@media (max-width: 680px) {
+  .shift-test .cards,
+  .shift-test .fields {
+    grid-template-columns: 1fr;
+  }
+  .shift-test .figures {
+    grid-template-columns: 1fr 1fr;
+  }
+  .shift-test .tablemap {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .shift-test header {
+    padding: 8px;
+  }
+  .shift-test header select,
+  .shift-test header input {
+    font-size: 14px;
+    max-width: 48%;
+    padding: 6px;
+  }
+  .shift-test .content {
+    padding: 12px;
+  }
+  .shift-test article {
+    padding: 14px;
+  }
+  .shift-test .figures strong {
+    font-size: 17px;
+  }
+}

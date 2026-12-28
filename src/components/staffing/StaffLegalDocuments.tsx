@@ -1,10 +1,10 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 
 type StaffDocument = { id: string; name: string; uploadedAt: string }
 
-export function StaffLegalDocuments({ employeeId }: { employeeId: string }) {
+export function StaffLegalDocuments({ employeeId, children }: { employeeId: string; children?: ReactNode }) {
   const [documents, setDocuments] = useState<StaffDocument[] | null>(null)
   const [error, setError] = useState('')
   const [uploading, setUploading] = useState(false)
@@ -41,7 +41,10 @@ export function StaffLegalDocuments({ employeeId }: { employeeId: string }) {
   }
 
   return <section className="space-y-2 rounded-lg border bg-slate-50 p-3 text-sm">
-    <h3 className="font-medium">Legal documents</h3>
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <h3 className="font-medium">Legal documents</h3>
+      {children}
+    </div>
     <label className="block">
       Upload a legal document
       <input type="file" accept=".pdf,.docx,.jpg,.jpeg,.png" disabled={uploading || !documents}
