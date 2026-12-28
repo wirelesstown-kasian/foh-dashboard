@@ -6,6 +6,17 @@ import { Bell, ClipboardList, Users, CalendarDays, BarChart3, LogOut, MailCheck,
 
 const adminGroups = [
   {
+    label: 'Prep Board',
+    icon: ClipboardList,
+    description: 'Plan, assign and print daily prep.',
+    links: [
+      { label: 'Daily Prep', href: '/prep', icon: ListChecks },
+      { label: 'Manage Items', href: '/prep?tab=Items', icon: ClipboardList },
+      { label: 'Prep Audit', href: '/prep?tab=Audit', icon: FileClock },
+      { label: 'Prep Reports', href: '/prep?tab=Reports', icon: BarChart3 },
+    ],
+  },
+  {
     label: 'Staffing and Payroll',
     icon: Users,
     description: 'Employee setup, pay settings, payroll worksheet, and wage review.',

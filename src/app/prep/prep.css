@@ -1,0 +1,346 @@
+.prep {
+  height: 100dvh;
+  max-height: calc(100dvh - 70px);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 18px;
+  color: #172e39;
+  background: #f2f5f6;
+  font: 16px/1.35 system-ui;
+}
+.prep header,
+.prep nav,
+.prep footer,
+.prep .row,
+.prep .dates,
+.prep .fields {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.prep header,
+.prep nav,
+.prep footer {
+  overflow-x: auto;
+  white-space: nowrap;
+}
+.prep strong {
+  font-size: 23px;
+  letter-spacing: -0.8px;
+  margin-right: 14px;
+}
+.prep button,
+.prep select,
+.prep input {
+  border: 1px solid #ccd6dc;
+  background: white;
+  padding: 8px 13px;
+  border-radius: 9px;
+  min-height: 42px;
+  font-size: 16px;
+  color: inherit;
+}
+.prep button {
+  font-weight: 600;
+  cursor: pointer;
+}
+.prep button:hover {
+  border-color: #087658;
+}
+.prep button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.prep button[aria-pressed='true'],
+.prep .primary {
+  background: #153f48;
+  color: white;
+  border-color: transparent;
+}
+.prep header > button {
+  background: transparent;
+  border-color: transparent;
+}
+.prep nav button[aria-pressed] {
+  min-width: 105px;
+}
+.prep .primary {
+  background: #047553;
+  padding: 12px 24px;
+}
+.prep .push,
+.prep .dates {
+  margin-left: auto;
+}
+.prep .tiles,
+.prep .scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.prep .tiles {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-auto-rows: max(112px, calc((100% - 20px) / 3));
+  gap: 10px;
+}
+.prep article,
+.prep form,
+.prep .row,
+.prep table {
+  background: white;
+  border: 1px solid #d2dde1;
+  border-radius: 12px;
+  padding: 14px;
+}
+.prep .tiles article {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+.prep .tiles article.chosen {
+  background: #087755;
+  color: white;
+  border-color: #036748;
+}
+.prep .tiles button,
+.prep .counter input {
+  background: transparent;
+  color: inherit;
+  border: none;
+  padding: 0;
+}
+.prep .pick {
+  flex: 1;
+  font-size: clamp(17px, 1.5vw, 24px);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+  overflow: auto;
+}
+.prep small {
+  display: block;
+  font-size: 14px;
+  font-weight: 450;
+  opacity: 0.85;
+  margin-top: 4px;
+}
+.prep .counter {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr 1fr;
+  border-top: 1px solid #94a3b855;
+}
+.prep .counter button {
+  font-size: 24px;
+}
+.prep input[type='number'] {
+  width: 75px;
+  text-align: center;
+  appearance: textfield;
+}
+.prep .counter input[type='number'] {
+  width: 100%;
+  min-width: 0;
+  background: #94a3b819;
+  border-radius: 0;
+  font-size: 19px;
+  font-weight: 700;
+}
+.prep input::-webkit-inner-spin-button {
+  appearance: none;
+}
+.prep .staff {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+.prep h2 {
+  font-size: 20px;
+  font-weight: 700;
+  margin: 10px 0;
+}
+.prep progress {
+  width: 100%;
+  accent-color: #087755;
+}
+.prep .task {
+  padding: 12px 0;
+  border-bottom: 1px solid #dae2e6;
+}
+.prep .task button {
+  margin: 6px;
+}
+.prep .warn {
+  color: #932d13;
+  background: #ffedd8;
+  padding: 10px;
+}
+.prep .row,
+.prep .fields {
+  flex-wrap: wrap;
+  gap: 14px;
+  margin: 6px 0;
+}
+.prep label,
+.prep summary,
+.prep form p {
+  display: block;
+  margin: 14px 0;
+}
+.prep label select,
+.prep label input:not([type='checkbox']) {
+  display: block;
+  margin-top: 4px;
+}
+.prep input[type='checkbox'] {
+  width: 24px;
+  min-height: 24px;
+  vertical-align: middle;
+  accent-color: #087755;
+}
+.prep table {
+  width: 100%;
+  text-align: left;
+}
+.prep td,
+.prep th {
+  padding: 12px;
+  border-bottom: 1px solid #dae2e6;
+}
+.prep .paper {
+  display: none;
+}
+@media (max-width: 930px) {
+  .prep {
+    padding: 6px;
+    gap: 6px;
+  }
+  .prep button,
+  .prep select,
+  .prep input {
+    padding: 6px;
+  }
+  .prep nav button[aria-pressed] {
+    min-width: 75px;
+  }
+  .prep strong {
+    font-size: 18px;
+    margin: 0;
+  }
+  .prep .tiles {
+    gap: 5px;
+  }
+  .prep .staff {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 740px) {
+  .prep .tiles {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .prep .staff {
+    grid-template-columns: 1fr;
+  }
+  .prep header,
+  .prep nav,
+  .prep footer {
+    flex-wrap: wrap;
+  }
+  .prep .dates {
+    margin: 0;
+  }
+}
+@media print {
+  body:has(.prep) :is(header, nav, footer),
+  body:has(.prep) > *:not(main),
+  .prep > *:not(.paper) {
+    display: none !important;
+  }
+  body:has(.prep),
+  body:has(.prep) main,
+  .prep,
+  .prep .paper {
+    display: block !important;
+    background: white;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    padding: 0;
+    color: black;
+  }
+  .paper h1 {
+    font: bold 22pt Arial;
+  }
+  .paper h2 {
+    font: bold 18pt Arial;
+    border-bottom: 2px solid;
+    break-after: avoid;
+  }
+  .paper section {
+    break-inside: avoid;
+    margin-top: 24px;
+  }
+  .paper section div {
+    display: grid;
+    grid-template-columns: 60% 22% 18%;
+    font: 16pt/1.8 Arial;
+    break-inside: avoid;
+    border-bottom: 1px solid #bbb;
+  }
+}
+.prep .audit {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 22px;
+  min-height: 0;
+  flex: 1;
+}
+.prep .audit aside {
+  overflow: auto;
+}
+.prep .audit aside button {
+  width: 100%;
+  text-align: left;
+  margin-bottom: 6px;
+  padding: 12px;
+}
+.prep .audit p {
+  margin: 0 0 12px;
+}
+.prep .audit .row {
+  padding: 7px 12px;
+}
+.prep .checktask {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  margin: 0;
+  min-height: 46px;
+}
+.prep .unfinished {
+  background: #fff2e5;
+  color: #8b3809;
+}
+.prep .person {
+  color: #03674b;
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .prep .audit {
+    grid-template-columns: 100%;
+    grid-template-rows: auto 1fr;
+    gap: 6px;
+  }
+  .prep .audit aside {
+    display: flex;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  .prep .audit aside h2 {
+    display: none;
+  }
+}

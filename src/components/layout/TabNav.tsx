@@ -10,6 +10,7 @@ import { GlobalTimeClock } from '@/components/layout/GlobalTimeClock'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import {
   LayoutDashboard,
+  ClipboardList,
   Calendar,
   FileText,
   Trophy,
@@ -22,6 +23,7 @@ import {
 
 const publicTabs = [
   { label: 'Task Board', href: '/', icon: LayoutDashboard },
+  { label: 'Prep Board', href: '/prep', icon: ClipboardList },
   { label: 'Leaderboard', href: '/leaderboard', icon: Trophy },
   { label: 'Review', href: '/review-board', icon: MessageSquareQuote },
   { label: 'Schedule', href: '/schedule', icon: Calendar },
@@ -251,6 +253,7 @@ function DashboardNavigation({ pathname }: { pathname: string }) {
               <Link
                 key={href}
                 href={href}
+                onClick={href==='/prep'&&active?()=>window.dispatchEvent(new Event('prep-lock')):undefined}
                 className={cn(
                   'flex items-center gap-1.5 px-3 py-2 rounded-md text-sm font-medium transition-colors whitespace-nowrap shrink-0',
                   active ? 'bg-amber-500 text-white' : 'text-gray-300 hover:bg-gray-700 hover:text-white'
@@ -293,6 +296,7 @@ function DashboardNavigation({ pathname }: { pathname: string }) {
               <Link
                 key={href}
                 href={href}
+                onClick={href==='/prep'&&active?()=>window.dispatchEvent(new Event('prep-lock')):undefined}
                 className={cn(
                   'flex items-center gap-2 px-4 py-2.5 rounded-md text-sm font-medium transition-colors whitespace-nowrap',
                   active ? 'bg-amber-500 text-white' : 'text-gray-300 hover:bg-gray-700 hover:text-white'
