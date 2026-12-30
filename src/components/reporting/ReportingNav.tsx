@@ -5,10 +5,12 @@ import { usePathname } from 'next/navigation'
 import { cn } from '@/lib/utils'
 
 const links = [
+  { href: '/reporting/dashboard', label: 'Dashboard' },
   { href: '/reporting/clock-records', label: 'Clock Records' },
   { href: '/reporting/wages', label: 'Wage Report' },
   { href: '/reporting/payroll-payouts', label: 'Payroll Payouts' },
   { href: '/reporting/eod-history', label: 'EOD Report' },
+  { href: '/reporting/restaurant-profile', label: 'Restaurant Profile' },
 ]
 
 export function ReportingNav() {

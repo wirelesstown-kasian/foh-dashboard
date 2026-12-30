@@ -38,6 +38,7 @@ export function dashboardFixture(options = {}) {
       useRef: () => ({current: refIndex++ === 0 ? options.source ?? {} : null}),
       useState: initial => [cursor < state.length ? state[cursor++] : initial, () => {}]},
     '@/components/layout/AdminSubpageHeader': {AdminSubpageHeader: ({title, subtitle, rightSlot}) => React.createElement('header', null, React.createElement('h1', null, title), subtitle, rightSlot)},
+    '@/components/reporting/ReportingNav': {ReportingNav: () => null},
     '@/components/reporting/MissingTipDistributionNotice': {MissingTipDistributionNotice: () => null},
     '@/components/useAppSettings': {useAppSettings: () => ({departmentDefinitions: [{key:'server',label:'Server'},{key:'kitchen',label:'Kitchen'},{key:'manager',label:'Management'}]})},
     '@/components/reporting/useReportingData': {

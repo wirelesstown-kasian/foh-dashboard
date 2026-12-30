@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback, useRef, type ReactNode } from 'react'
+import { SendLegalDocuments } from '@/components/staffing/SendLegalDocuments'
 import { StaffLegalDocuments } from '@/components/staffing/StaffLegalDocuments'
 import { Employee, EmployeeRole, PaymentMethod } from '@/lib/types'
 import { Button } from '@/components/ui/button'
@@ -172,6 +173,7 @@ export function EmployeeTable({ initialEmployeeId }: { initialEmployeeId?: strin
   const openedEmployeeId = useRef<string | undefined>(undefined)
   const [employees, setEmployees] = useState<Employee[]>([])
   const [loading, setLoading] = useState(true)
+  const [payrollOpen, setPayrollOpen] = useState(false)
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editTarget, setEditTarget] = useState<Employee | null>(null)
   const [onboardingProfile, setOnboardingProfile] = useState<{ application_case_id: string | null; documents: Array<{ id: string; kind: string; file_name: string }> } | null>(null)
@@ -208,6 +210,7 @@ export function EmployeeTable({ initialEmployeeId }: { initialEmployeeId?: strin
     const scheduleDepartments = getEmployeeScheduleDepartments(emp)
     const nameParts = splitEmployeeName(emp.name)
     setOnboardingProfile(null)
+    setPayrollOpen(false)
     setEditTarget(emp)
     setForm({
       first_name: nameParts.first_name,
@@ -274,6 +277,7 @@ export function EmployeeTable({ initialEmployeeId }: { initialEmployeeId?: strin
   }, [initialEmployeeId, employees, openEdit])
 
   const openAdd = () => {
+    setPayrollOpen(true)
     setSaveError(null)
     setEditTarget(null)
     setResetPinMode(true)
@@ -696,100 +700,120 @@ export function EmployeeTable({ initialEmployeeId }: { initialEmployeeId?: strin
                   </SelectContent>
                 </Select>
               </div>
-              <div>
-                <Label>Paid By *</Label>
-                <Select value={form.payment_method || undefined} onValueChange={(v: string | null) => v && setForm(f => ({ ...f, payment_method: v as PaymentMethod }))}>
-                  <SelectTrigger className="w-full">
-                    <span className={form.payment_method ? '' : 'text-muted-foreground'}>{getPaymentMethodLabel(form.payment_method || null)}</span>
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="cash">Cash</SelectItem>
-                    <SelectItem value="check">Check</SelectItem>
-                    <SelectItem value="ach">ACH</SelectItem>
-                  </SelectContent>
-                </Select>
+              <div className="flex items-end">
+                <Button
+                  type="button"
+                  className="w-full justify-between"
+                  variant="outline"
+                  aria-expanded={payrollOpen || viewingArchived}
+                  aria-controls="staff-payroll"
+                  onClick={() => setPayrollOpen(open => !open)}
+                >
+                  Payroll Settings{!form.payment_method && ' *'}
+                  <ChevronDown className={payrollOpen ? 'rotate-180' : ''} />
+                </Button>
               </div>
             </div>
-
-            <div className="grid gap-3 xl:grid-cols-3">
-              <ToggleRow
-                checked={form.tip_eligible}
-                onCheckedChange={checked => setForm(f => ({ ...f, tip_eligible: checked }))}
-                label="Tip Eligible"
-                description="Allows tip distribution only for qualifying clocked-in departments."
-              >
-                {showTipEligibilityWarning && (
-                  <div className="flex gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-                    <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-                    <span>Non-server departments are selected. Only Server clock-ins qualify for tip distribution.</span>
+            {(!form.payment_method || (form.tip_cap_enabled && !form.tip_pool_hourly_rate.trim()) ||
+              (form.guaranteed_enabled && !form.guaranteed_hourly.trim())) && !payrollOpen && (
+              <p className="text-sm text-amber-800">Complete the required fields in Payroll Settings.</p>
+            )}
+            <section id="staff-payroll" hidden={!payrollOpen && !viewingArchived} className="space-y-3 rounded-lg border bg-slate-50 p-4">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <Label>Paid By *</Label>
+                  <Select value={form.payment_method || undefined} onValueChange={(v: string | null) => v && setForm(f => ({ ...f, payment_method: v as PaymentMethod }))}>
+                    <SelectTrigger className="w-full">
+                      <span className={form.payment_method ? '' : 'text-muted-foreground'}>{getPaymentMethodLabel(form.payment_method || null)}</span>
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="cash">Cash</SelectItem>
+                      <SelectItem value="check">Check</SelectItem>
+                      <SelectItem value="ach">ACH</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label>Hourly Wage</Label>
+                  <div className="relative">
+                    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-medium text-muted-foreground">$</span>
+                    <Input
+                      className="pl-7"
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={form.hourly_wage}
+                      onChange={e => setForm(f => ({ ...f, hourly_wage: e.target.value }))}
+                      placeholder="0.00"
+                    />
                   </div>
-                )}
-              </ToggleRow>
-
-              <ToggleRow
-                checked={form.tip_cap_enabled}
-                onCheckedChange={checked => setForm(f => ({ ...f, tip_cap_enabled: checked, tip_pool_hourly_rate: checked ? f.tip_pool_hourly_rate : '' }))}
-                label="Tip Cap"
-                description="Cap tip payout per hour."
-              >
-                <Label>Dollar Amount *</Label>
-                <Input
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  value={form.tip_pool_hourly_rate}
-                  onChange={e => setForm(f => ({ ...f, tip_pool_hourly_rate: e.target.value }))}
-                  placeholder="0.00"
-                />
-              </ToggleRow>
-
-              <ToggleRow
-                checked={form.guaranteed_enabled}
-                onCheckedChange={checked => setForm(f => ({ ...f, guaranteed_enabled: checked, guaranteed_hourly: checked ? f.guaranteed_hourly : '' }))}
-                label="Guaranteed Pay"
-                description="Minimum hourly target."
-              >
-                <Label>Dollar Amount *</Label>
-                <Input
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  value={form.guaranteed_hourly}
-                  onChange={e => setForm(f => ({ ...f, guaranteed_hourly: e.target.value }))}
-                  placeholder="0.00"
-                />
-              </ToggleRow>
-
-              <ToggleRow
-                checked={form.commission_enabled}
-                onCheckedChange={checked => setForm(f => ({ ...f, commission_enabled: checked, commission_note: checked ? f.commission_note : '' }))}
-                label="Commission"
-                description="Optional commission tracking."
-              >
-                <Label>Commission Note</Label>
-                <Input
-                  value={form.commission_note}
-                  onChange={e => setForm(f => ({ ...f, commission_note: e.target.value }))}
-                  placeholder="Optional commission detail"
-                />
-              </ToggleRow>
-            </div>
-
-            <div>
-              <Label>Hourly Wage</Label>
-              <div className="relative">
-                <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-medium text-muted-foreground">$</span>
-                <Input
-                  className="pl-7"
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  value={form.hourly_wage}
-                  onChange={e => setForm(f => ({ ...f, hourly_wage: e.target.value }))}
-                  placeholder="0.00"
-                />
+                </div>
               </div>
-            </div>
+              <div className="grid gap-3 md:grid-cols-2">
+                <ToggleRow
+                  checked={form.tip_eligible}
+                  onCheckedChange={checked => setForm(f => ({ ...f, tip_eligible: checked }))}
+                  label="Tip Eligible"
+                  description="Allows tip distribution only for qualifying clocked-in departments."
+                >
+                  {showTipEligibilityWarning && (
+                    <div className="flex gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                      <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+                      <span>Non-server departments are selected. Only Server clock-ins qualify for tip distribution.</span>
+                    </div>
+                  )}
+                </ToggleRow>
+
+                <ToggleRow
+                  checked={form.tip_cap_enabled}
+                  onCheckedChange={checked => setForm(f => ({ ...f, tip_cap_enabled: checked, tip_pool_hourly_rate: checked ? f.tip_pool_hourly_rate : '' }))}
+                  label="Tip Cap"
+                  description="Cap tip payout per hour."
+                >
+                  <Label>Dollar Amount *</Label>
+                  <Input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={form.tip_pool_hourly_rate}
+                    onChange={e => setForm(f => ({ ...f, tip_pool_hourly_rate: e.target.value }))}
+                    placeholder="0.00"
+                  />
+                </ToggleRow>
+
+                <ToggleRow
+                  checked={form.guaranteed_enabled}
+                  onCheckedChange={checked => setForm(f => ({ ...f, guaranteed_enabled: checked, guaranteed_hourly: checked ? f.guaranteed_hourly : '' }))}
+                  label="Guaranteed Pay"
+                  description="Minimum hourly target."
+                >
+                  <Label>Dollar Amount *</Label>
+                  <Input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={form.guaranteed_hourly}
+                    onChange={e => setForm(f => ({ ...f, guaranteed_hourly: e.target.value }))}
+                    placeholder="0.00"
+                  />
+                </ToggleRow>
+
+                <ToggleRow
+                  checked={form.commission_enabled}
+                  onCheckedChange={checked => setForm(f => ({ ...f, commission_enabled: checked, commission_note: checked ? f.commission_note : '' }))}
+                  label="Commission"
+                  description="Optional commission tracking."
+                >
+                  <Label>Commission Note</Label>
+                  <Input
+                    value={form.commission_note}
+                    onChange={e => setForm(f => ({ ...f, commission_note: e.target.value }))}
+                    placeholder="Optional commission detail"
+                  />
+                </ToggleRow>
+              </div>
+
+            </section>
             <div>
               <ToggleRow
                 checked={form.meal_break_alert_enabled}
@@ -838,7 +862,19 @@ export function EmployeeTable({ initialEmployeeId }: { initialEmployeeId?: strin
               )}
             </div>
             </fieldset>
-            {dialogOpen && editTarget && <StaffLegalDocuments key={editTarget.id} employeeId={editTarget.id} />}
+            {dialogOpen && editTarget && (
+              <StaffLegalDocuments key={editTarget.id} employeeId={editTarget.id}>
+                {!viewingArchived && (
+                  <SendLegalDocuments
+                    employeeId={editTarget.id}
+                    name={editTarget.name}
+                    email={editTarget.email?.trim() ?? ''}
+                    unsaved={form.email.trim() !== (editTarget.email?.trim() ?? '') ||
+                      form.schedule_departments.join(',') !== getEmployeeScheduleDepartments(editTarget).join(',')}
+                  />
+                )}
+              </StaffLegalDocuments>
+            )}
             {editTarget && onboardingProfile && (onboardingProfile.application_case_id || onboardingProfile.documents.length > 0) && <div className="rounded-lg border bg-slate-50 p-3 text-sm"><p className="font-medium">Onboarding records</p>{onboardingProfile.application_case_id && <a className="text-blue-700 underline" target="_blank" rel="noreferrer" href={`/api/onboarding/file?application_case_id=${onboardingProfile.application_case_id}`}>Open initial application PDF</a>}<div className="mt-1 flex flex-wrap gap-3">{onboardingProfile.documents.map(doc => <a key={doc.id} className="text-xs text-blue-700 underline" target="_blank" rel="noreferrer" href={`/api/onboarding/file?document_id=${doc.id}`}>{doc.kind.toUpperCase()}: {doc.file_name}</a>)}</div></div>}
             {saveError && (
               <p className="text-xs text-red-600 bg-red-50 border border-red-200 rounded px-3 py-2">

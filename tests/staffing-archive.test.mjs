@@ -188,6 +188,7 @@ function tableHarness(state) {
       useEffect: effect => {if (firstRender) effects.push(effect)},
     },
     '@/components/useAppSettings': {useAppSettings: () => ({roleDefinitions: [{key: 'server', label: 'Server'}], departmentDefinitions: [{key: 'server', label: 'Server'}]})},
+    '@/components/staffing/SendLegalDocuments': elements(['SendLegalDocuments']),
     '@/components/staffing/StaffLegalDocuments': elements(['StaffLegalDocuments']),
     '@/components/ui/button': elements(['Button']), '@/components/ui/input': elements(['Input']),
     '@/components/ui/label': elements(['Label']), '@/components/ui/badge': elements(['Badge']),

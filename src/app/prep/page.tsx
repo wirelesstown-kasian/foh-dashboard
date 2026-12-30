@@ -1,5 +1,6 @@
 'use client'
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
+import { Delete } from 'lucide-react'
 import { format, addDays, startOfWeek, endOfWeek, startOfMonth, endOfMonth, parseISO } from 'date-fns'
 import {
   capacity,
@@ -101,10 +102,12 @@ function UnitPicker({ unit, onChange }: { unit: string; onChange: (value: string
 
 export default function Prep() {
   const [pass, unlock] = useState<Pass>()
-  const [error, fail] = useState(''),
-    [waiting, wait] = useState(false)
+  const [entry, reset] = useState(0)
   useEffect(() => {
-    const lock = () => unlock(undefined)
+    const lock = () => {
+      unlock(undefined)
+      reset((n) => n + 1)
+    }
     const timer = pass ? setTimeout(lock, Math.max(0, pass.expires - Date.now())) : undefined
     window.addEventListener('prep-lock', lock)
     window.addEventListener('pagehide', lock)
@@ -115,52 +118,102 @@ export default function Prep() {
     }
   }, [pass])
   if (pass) return <Board pass={pass} lock={() => unlock(undefined)} />
+  return <PrepKeypad key={entry} unlock={unlock} />
+}
+
+function PrepKeypad({ unlock }: { unlock: (pass: Pass) => void }) {
+  const [length, setLength] = useState(0)
+  const [error, fail] = useState('')
+  const [waiting, wait] = useState(false)
+  const digits = useRef('')
+  const request = useRef<AbortController | null>(null)
+  const press = useCallback(
+    async (key: string) => {
+      if (request.current) return
+      fail('')
+      digits.current =
+        key === 'Escape' ? '' : key === 'Backspace' ? digits.current.slice(0, -1) : digits.current + key
+      setLength(digits.current.length)
+      if (digits.current.length !== 4) return
+      const pin = digits.current
+      digits.current = ''
+      const controller = new AbortController()
+      request.current = controller
+      wait(true)
+      try {
+        const res = await fetch('/api/prep/unlock', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ pin }),
+          signal: controller.signal,
+        })
+        const result = await res.json()
+        if (controller.signal.aborted) return
+        if (!res.ok) fail(result.error || 'Check your PIN and try again.')
+        else unlock(result)
+      } catch {
+        if (!controller.signal.aborted) fail('Unable to verify your PIN. Try again.')
+      } finally {
+        request.current = null
+        if (!controller.signal.aborted) {
+          wait(false)
+          setLength(0)
+        }
+      }
+    },
+    [unlock],
+  )
+  useEffect(() => {
+    function handle(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey || event.isComposing)
+        return
+      if (document.querySelector('[role="dialog"],dialog[open]')) return
+      if (
+        event.target instanceof Element &&
+        event.target.closest('input,textarea,select,[contenteditable=true]')
+      )
+        return
+      const key = /^Numpad[0-9]$/.test(event.code) ? event.code.slice(-1) : event.key
+      if (!/^[0-9]$/.test(key) && !['Backspace', 'Escape', 'Delete'].includes(key)) return
+      event.preventDefault()
+      if (!event.repeat) void press(key === 'Delete' ? 'Backspace' : key)
+    }
+    window.addEventListener('keydown', handle)
+    return () => {
+      window.removeEventListener('keydown', handle)
+      request.current?.abort()
+    }
+  }, [press])
   return (
-    <section className="prep">
-      <form
-        style={{ margin: 'auto', width: 'min(390px,100%)', padding: 28 }}
-        onSubmit={async (e) => {
-          e.preventDefault()
-          const pin = new FormData(e.currentTarget).get('pin')
-          e.currentTarget.reset()
-          wait(true)
-          fail('')
-          try {
-            const res = await fetch('/api/prep/unlock', {
-              method: 'POST',
-              headers: { 'content-type': 'application/json' },
-              body: JSON.stringify({ pin }),
-            })
-            const result = await res.json()
-            if (!res.ok) fail(result.error)
-            else unlock(result)
-          } catch {
-            fail('Unable to verify your PIN. Try again.')
-          } finally {
-            wait(false)
-          }
-        }}
-      >
-        <strong>Prep Board</strong>
-        <label>
-          Enter your employee PIN
-          <input
-            name="pin"
-            type="password"
-            autoComplete="off"
-            inputMode="numeric"
-            pattern="[0-9]{4}"
-            required
-            maxLength={4}
-            autoFocus
-            style={{ fontSize: 28, letterSpacing: 12, width: '100%', textAlign: 'center' }}
-          />
-        </label>
+    <section className="prep prep-entry">
+      <div className="prep-pad" aria-busy={waiting}>
+        <h1>Prep Board</h1>
+        <p>Enter your employee PIN</p>
+        <div
+          className="pin-dots"
+          role="status"
+          aria-label={waiting ? 'Checking PIN' : length + ' of 4 digits entered'}
+        >
+          {[0, 1, 2, 3].map((i) => (
+            <span key={i} data-filled={i < length} />
+          ))}
+        </div>
+        <div className="pad-keys">
+          {['1', '2', '3', '4', '5', '6', '7', '8', '9', 'Escape', '0', 'Backspace'].map((key) => (
+            <button
+              type="button"
+              key={key}
+              disabled={waiting}
+              aria-label={key === 'Backspace' ? 'Delete last digit' : key === 'Escape' ? 'Clear PIN' : key}
+              onClick={() => press(key)}
+            >
+              {key === 'Backspace' ? <Delete size={26} /> : key === 'Escape' ? 'Clear' : key}
+            </button>
+          ))}
+        </div>
+        {waiting && <p role="status">Checking…</p>}
         {error && <p role="alert">{error}</p>}
-        <button className="primary" style={{ width: '100%' }} disabled={waiting}>
-          {waiting ? 'Checking…' : 'Open Prep Board'}
-        </button>
-      </form>
+      </div>
     </section>
   )
 }

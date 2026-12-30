@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { addDays, endOfMonth, endOfWeek, endOfYear, format, startOfMonth, startOfWeek, startOfYear, subMonths, subWeeks, subYears, addMonths, addWeeks, addYears } from 'date-fns'
+import { ReportingNav } from '@/components/reporting/ReportingNav'
 import { AdminSubpageHeader } from '@/components/layout/AdminSubpageHeader'
 import { MissingTipDistributionNotice } from '@/components/reporting/MissingTipDistributionNotice'
 import { useClockRecords, useEodReports, useEmployees, usePayrollRuns } from '@/components/reporting/useReportingData'
@@ -1162,6 +1163,7 @@ export default function ReportingDashboardPage() {
           })
         }}><Download className="h-4 w-4" /> Export PDF</Button>}
       />
+      <ReportingNav />
       </div>
 
       <MissingTipDistributionNotice reports={eodReports} startDate={startDate} endDate={endDate} />
