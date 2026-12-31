@@ -9,6 +9,7 @@ export type Item = {
   split: boolean
   active: boolean
   qualified: string[]
+  unavailable?: string[]
 }
 export type Task = Item & { qty: number; who: string; locked?: boolean; done?: number }
 export type Shift = { id: string; name: string; start: number; end: number }
@@ -50,15 +51,14 @@ export function standard(item: Item, date: string, plans: Plan[]) {
   if (counts.length < past.length * 0.7) return 0
   return Math.round((counts[Math.floor((counts.length - 1) / 2)] + counts[Math.floor(counts.length / 2)]) / 2)
 }
+export function eligible(item: Item, id: string) {
+  return !item.unavailable?.includes(id) && (!item.qualified.length || item.qualified.includes(id))
+}
 export function fits(s: Shift, tasks: Task[]) {
   let clock = s.start
   return [...tasks].sort(ordered).every((t) => {
     clock += duration(t)
-    return (
-      (!t.qualified.length || t.qualified.includes(s.id)) &&
-      clock <= minutes(t.due) &&
-      clock - s.start <= capacity(s)
-    )
+    return eligible(t, s.id) && clock <= minutes(t.due) && clock - s.start <= capacity(s)
   })
 }
 export function distribute(plan: Plan, history: Plan[]) {

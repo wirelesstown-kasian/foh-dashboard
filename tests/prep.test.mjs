@@ -12,6 +12,18 @@ test('capacity, deadlines and qualifications', () => {
     assert.equal(validPlan(distribute({ ...p, tasks: [{ ...t, ...patch }] }, [])), false)
   assert.equal(distribute({ ...p, tasks: [{ ...t, qualified: ['b'] }] }, []).tasks[0].who, 'b')
 })
+test('item exclusions apply to split, automatic and manual assignments', () => {
+  const item = { ...t, unavailable: ['a'], split: true }
+  const assign = (task) => distribute({ ...p, tasks: [task] }, [])
+  assert.equal(assign(item).tasks[0].who, 'b')
+  assert.equal(validPlan({ ...p, tasks: [{ ...item, who: 'a' }] }), false)
+  assert.deepEqual(
+    assign({ ...item, qty: 15 }).tasks.map((x) => x.who),
+    ['b', ''],
+  )
+  assert.equal(assign({ ...item, unavailable: ['a', 'b'] }).tasks[0].who, '')
+  assert.equal(assign({ ...item, qualified: ['a'] }).tasks[0].who, '')
+})
 test('rotation, locks and optional splitting', () => {
   const prev = [{ date: '2027-01-05', tasks: [{ ...t, who: 'a' }] }]
   assert.equal(distribute(p, prev).tasks[0].who, 'b')
@@ -61,14 +73,24 @@ test('manager access, draft precedence, cutoffs, save and correction through API
   const date = '2099-01-12'
   const shift = (id, start_time) => ({ date, start_time, end_time: '22:00', employee_id: id })
   const data = {
-    employees: ['a', 'b', 'c'].map((id) => ({ id, name: id })),
+    employees: ['a', 'b', 'c'].map((id) => ({
+      id,
+      name: id,
+      primary_department: 'cook',
+      schedule_departments: id === 'a' ? ['server', 'cook'] : id === 'b' ? ['server'] : [],
+    })),
     schedules: [shift('b', '13:00')],
     schedule_drafts: [shift('a', '16:30'), { ...shift('b', '13:00'), is_off: true }, shift('c', '16:31')],
     prep_current: [
       {
         board_key: 'catalog',
         revision: 1,
-        payload: { items: [{ ...t, minutes: 1, active: true }], open: '17:00' },
+        payload: {
+          items: [
+            { ...t, minutes: 1, active: true, unavailable: ['c'], name: 'Soup', unit: 'batch', split: false },
+          ],
+          open: '17:00',
+        },
       },
     ],
   }
@@ -147,7 +169,19 @@ test('manager access, draft precedence, cutoffs, save and correction through API
   assert.equal((await adjusted.json()).payload.creator.name, 'Ana')
   data.prep_current.splice(0, 2)
   manager = true
-  const { today } = await (await request()).json()
+  const { today, people, catalog } = await (await request()).json()
+  assert.deepEqual(
+    people.map((p) => p.id),
+    ['a', 'c'],
+  )
+  assert.deepEqual(limited.catalog.items[0].unavailable, [])
+  const update = { action: 'catalog', version: 1, catalogVersion: 1, catalog: { ...catalog, auto: false } }
+  catalog.items[0].unavailable = ['b']
+  assert.equal((await request(update)).status, 400)
+  catalog.items[0].unavailable = ['a', 'c']
+  assert.equal((await request(update)).status, 200)
+  data.prep_current.shift()
+  data.prep_current[0].payload.items[0].unavailable = ['a']
   assert.deepEqual(
     today.staff.map((s) => s.id),
     ['a'],
@@ -159,6 +193,8 @@ test('manager access, draft precedence, cutoffs, save and correction through API
     catalogVersion: 1,
     tasks: [{ id: 'a', qty: 5, who: 'a' }],
   }
+  assert.equal((await request(submit)).status, 400)
+  data.prep_current[0].payload.items[0].unavailable = []
   assert.equal((await request(submit)).status, 200)
   assert.equal((await request(submit)).status, 409)
   const correction = await request({ action: 'correct', version: 1, catalogVersion: 1, done: [2] })

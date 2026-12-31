@@ -7,6 +7,7 @@ import {
   distribute,
   duration,
   fits,
+  eligible,
   standard,
   status,
   validPlan,
@@ -21,9 +22,11 @@ import { getBusinessDate, formatTime } from '@/lib/dateUtils'
 import './prep.css'
 
 const iso = (d: Date) => format(d, 'yyyy-MM-dd')
+const itemOrder = ['cook', 'kitchen', 'server', 'manager']
+const itemRank = (key: string) => (itemOrder.includes(key) ? itemOrder.indexOf(key) : itemOrder.length)
 const tabs = ['Daily', 'Items', 'Audit', 'Reports', 'Settings']
 type Picks = Record<string, number>
-type Draft = { qty: Picks; scroll: number; plan?: Plan }
+type Draft = { catalogVersion?: number; qty: Picks; scroll: number; plan?: Plan }
 type Pass = { token: string; name: string; isManager: boolean; expires: number }
 const unitGroups = {
   'Count & packaging': {
@@ -264,6 +267,7 @@ function Board({ pass, lock }: { pass: Pass; lock: () => void }) {
           const current = cached?.plan
           const unchanged =
             current &&
+            cached.catalogVersion === (d.versions.catalog || 0) &&
             current.source === d.today.source &&
             JSON.stringify(current.staff) === JSON.stringify(d.today.staff)
           setDraft(cached ? { ...cached, plan: unchanged ? current : undefined } : { qty, scroll: 0 })
@@ -300,7 +304,11 @@ function Board({ pass, lock }: { pass: Pass; lock: () => void }) {
     if (busy) return
     if (next === date && key === department) return
     auditSave.current = null
-    cache.current.set(date + department, { ...draft, scroll: grid.current?.scrollTop ?? draft.scroll })
+    cache.current.set(date + department, {
+      ...draft,
+      catalogVersion: d.versions.catalog || 0,
+      scroll: grid.current?.scrollTop ?? draft.scroll,
+    })
     setPrint(undefined)
     setData(undefined)
     setEdit(undefined)
@@ -414,7 +422,7 @@ function Board({ pass, lock }: { pass: Pass; lock: () => void }) {
         tasks.filter((t) => t.who === id),
       )
     ) {
-      msg('This assignment exceeds available time, qualifications or deadline.')
+      msg('Check employee availability, qualifications, time and deadline.')
       return
     }
     revise(tasks)
@@ -471,7 +479,10 @@ function Board({ pass, lock }: { pass: Pass; lock: () => void }) {
         </div>
       </header>
       <nav>
-        {d.departments.map((a) => (
+        {(tab === 'Items'
+          ? [...d.departments].sort((a, b) => itemRank(a.key) - itemRank(b.key))
+          : d.departments
+        ).map((a) => (
           <button aria-pressed={a.key === department} key={a.key} onClick={() => navigate(date, a.key)}>
             {a.label}
           </button>
@@ -656,16 +667,18 @@ function Board({ pass, lock }: { pass: Pass; lock: () => void }) {
                             </div>
                             {move === k && (
                               <div>
-                                {plan.staff.map((person) => (
-                                  <button key={person.id} onClick={() => assign(k, person.id)}>
-                                    {person.name} ·{' '}
-                                    {capacity(person) -
-                                      plan.tasks
-                                        .filter((x) => x.who === person.id)
-                                        .reduce((n, x) => n + duration(x), 0)}{' '}
-                                    min free
-                                  </button>
-                                ))}
+                                {plan.staff
+                                  .filter((person) => eligible(t, person.id))
+                                  .map((person) => (
+                                    <button key={person.id} onClick={() => assign(k, person.id)}>
+                                      {person.name} ·{' '}
+                                      {capacity(person) -
+                                        plan.tasks
+                                          .filter((x) => x.who === person.id)
+                                          .reduce((n, x) => n + duration(x), 0)}{' '}
+                                      min free
+                                    </button>
+                                  ))}
                               </div>
                             )}
                           </div>
@@ -782,24 +795,30 @@ function Board({ pass, lock }: { pass: Pass; lock: () => void }) {
                 )}
               </div>
               <h2>Quantity by weekday</h2>
-              <div className="fields">
-                {'Mon Tue Wed Thu Fri Sat Sun'.split(' ').map((day, j) => (
-                  <label key={day}>
-                    {day}
+              <Weekdays days={edit.days} change={(days) => setEdit({ ...edit, days })} />
+              <details className="exclusions">
+                <summary>
+                  Unavailable · {d.people.filter((p) => edit.unavailable?.includes(p.id)).length || 'None'}
+                </summary>
+                <p>Checked employees cannot be assigned this item.</p>
+                {!d.people.length && <p>No active employees in {label}.</p>}
+                {d.people.map((p) => (
+                  <label key={p.id}>
                     <input
-                      type="number"
-                      min="0"
-                      max="9999"
-                      required
-                      value={edit.days[j]}
-                      onFocus={(e) => e.target.select()}
-                      onChange={(e) =>
-                        setEdit({ ...edit, days: edit.days.map((n, k) => (j === k ? +e.target.value : n)) })
-                      }
-                    />
+                      type="checkbox"
+                      checked={edit.unavailable?.includes(p.id) ?? false}
+                      onChange={(e) => {
+                        const ids = edit.unavailable ?? []
+                        setEdit({
+                          ...edit,
+                          unavailable: e.target.checked ? [...ids, p.id] : ids.filter((id) => id !== p.id),
+                        })
+                      }}
+                    />{' '}
+                    {p.name}
                   </label>
                 ))}
-              </div>
+              </details>
               <label>
                 <input
                   type="checkbox"
@@ -1154,6 +1173,76 @@ function Report({
           })}
         </tbody>
       </table>
+    </>
+  )
+}
+
+function Weekdays({ days, change }: { days: number[]; change: (days: number[]) => void }) {
+  const names = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+  const dialog = useRef<HTMLDialogElement>(null)
+  const [index, select] = useState(0)
+  const [digits, setDigits] = useState<string | null>(null)
+  function press(key: string) {
+    if (key === 'Done') {
+      if (digits === '') return
+      if (digits !== null) change(days.map((n, i) => (i === index ? Number(digits) : n)))
+      dialog.current?.close()
+    } else if (key === 'Clear') setDigits('')
+    else if (key === 'Backspace') setDigits((old) => (old ?? String(days[index])).slice(0, -1))
+    else setDigits((old) => ((old || '') + key).replace(/^0+(?=.)/, '').slice(0, 4))
+  }
+  return (
+    <>
+      <div className="weekdays">
+        {names.map((name, i) => (
+          <button
+            key={name}
+            type="button"
+            aria-haspopup="dialog"
+            onClick={() => {
+              select(i)
+              setDigits(null)
+              dialog.current?.showModal()
+            }}
+          >
+            {name}
+            <b>{days[i]}</b>
+          </button>
+        ))}
+      </div>
+      <dialog
+        ref={dialog}
+        className="qty-modal"
+        aria-label={names[index] + ' quantity'}
+        onKeyDown={(e) => {
+          if (e.ctrlKey || e.metaKey || e.altKey) return
+          const key = e.key === 'Enter' ? 'Done' : e.key === 'Delete' ? 'Clear' : e.key
+          if (/^[0-9]$/.test(key) || ['Clear', 'Backspace', 'Done'].includes(key)) {
+            e.preventDefault()
+            press(key)
+          }
+        }}
+      >
+        <div className="row">
+          <b>{names[index]} quantity</b>
+          <output className="push">{digits ?? days[index]}</output>
+        </div>
+        <div className="pad-keys">
+          {['1', '2', '3', '4', '5', '6', '7', '8', '9', 'Clear', '0', 'Backspace'].map((key) => (
+            <button type="button" key={key} aria-label={key} onClick={() => press(key)}>
+              {key === 'Backspace' ? <Delete /> : key}
+            </button>
+          ))}
+        </div>
+        <div className="row">
+          <button type="button" onClick={() => dialog.current?.close()}>
+            Cancel
+          </button>
+          <button type="button" className="primary" disabled={digits === ''} onClick={() => press('Done')}>
+            Done
+          </button>
+        </div>
+      </dialog>
     </>
   )
 }

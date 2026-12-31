@@ -35,7 +35,11 @@ async function handle(req: Request) {
     const day = parseISO(date),
       week = iso(startOfWeek(day, { weekStartsOn: 1 }))
     const [people, live, draft, records] = await Promise.all([
-      db.from('employees').select('id,name').eq('is_active', true).order('name'),
+      db
+        .from('employees')
+        .select('id,name,role,primary_department,schedule_departments')
+        .eq('is_active', true)
+        .order('name'),
       db
         .from('schedules')
         .select('employee_id,start_time,end_time,date')
@@ -70,22 +74,31 @@ async function handle(req: Request) {
     const source = draft.data.length ? 'Draft' : 'Published'
     const shifts = draft.data.length ? draft.data.filter((s) => s.date === date && !s.is_off) : live.data
     const open = minutes(catalog.open)
-    const staff = people.data.flatMap((p) => {
+    const members = people.data
+      .filter((p) =>
+        Array.isArray(p.schedule_departments) && p.schedule_departments.length
+          ? p.schedule_departments.includes(department)
+          : (p.primary_department || p.role) === department,
+      )
+      .map(({ id, name }) => ({ id, name }))
+    const staff = people.data.flatMap(({ id, name }) => {
       const windows = shifts
-        .filter((s) => s.employee_id === p.id && s.start_time && s.end_time)
+        .filter((s) => s.employee_id === id && s.start_time && s.end_time)
         .map((s) => {
           const start = minutes(s.start_time),
             end = minutes(s.end_time)
-          return { ...p, start, end: Math.min(open, end <= start ? end + 1440 : end) }
+          return { id, name, start, end: Math.min(open, end <= start ? end + 1440 : end) }
         })
         .filter((s) => s.start <= open - 30 && s.end > s.start)
       return windows.sort((a, b) => b.end - b.start - (a.end - a.start)).slice(0, 1)
     })
     const today: Plan = { date, source, staff, tasks: [] }
-    const data: Data = { department, departments, people: people.data, catalog, plans, versions, today }
+    const data: Data = { department, departments, people: members, catalog, plans, versions, today }
     if (req.method === 'GET') {
       if (viewer.isManager) return Response.json(data)
-      const items = catalog.items.filter((i) => i.active).map((i) => ({ ...i, qualified: [] }))
+      const items = catalog.items
+        .filter((i) => i.active)
+        .map((i) => ({ ...i, qualified: [], unavailable: [] }))
       return Response.json({
         ...data,
         people: [],
@@ -125,6 +138,19 @@ async function handle(req: Request) {
         return error('Not all tasks fit the schedule. Ask a manager to review. Nothing was saved.')
     } else if (key === 'catalog') {
       const c: Catalog = body.catalog
+      if (Array.isArray(c.items)) {
+        const ids = new Set(members.map((p) => p.id))
+        for (const item of c.items) {
+          const prior = catalog.items.find((i) => i.id === item.id)?.unavailable ?? []
+          if (item.unavailable === undefined) item.unavailable = prior
+          if (
+            !Array.isArray(item.unavailable) ||
+            new Set(item.unavailable).size !== item.unavailable.length ||
+            item.unavailable.some((id) => !ids.has(id) && !prior.includes(id))
+          )
+            return error('Choose employees from this department. Refresh if staffing changed.')
+        }
+      }
       if (
         !time(c.open) ||
         typeof c.auto !== 'boolean' ||
@@ -183,7 +209,7 @@ async function handle(req: Request) {
         payload: {
           ...payload,
           staff: payload.staff.filter((s) => payload.tasks.some((t) => t.who === s.id)),
-          tasks: payload.tasks.map((t) => ({ ...t, qualified: [] })),
+          tasks: payload.tasks.map((t) => ({ ...t, qualified: [], unavailable: [] })),
         },
       })
     return Response.json({ payload })

@@ -408,3 +408,55 @@
 .prep-pad p[role='alert'] {
   color: #a13318;
 }
+.prep .weekdays {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(75px, 1fr));
+  gap: 8px;
+}
+.prep .weekdays b {
+  display: block;
+  font-size: 23px;
+  color: #087755;
+}
+.prep .exclusions {
+  margin: 16px 0;
+  padding: 0 14px;
+  border: 1px solid #ccd6dc;
+  border-radius: 10px;
+  max-height: 280px;
+  overflow: auto;
+}
+.prep .exclusions summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.prep .qty-modal {
+  margin: auto;
+  padding: 12px 18px;
+  border: none;
+  border-radius: 16px;
+  width: min(360px, 94vw);
+  max-height: 96dvh;
+  background: white;
+  color: #153f48;
+}
+.prep .qty-modal::backdrop {
+  background: #102b3c88;
+}
+.prep .qty-modal output {
+  font-size: 26px;
+  font-weight: 700;
+}
+.prep .qty-modal .row {
+  min-height: 36px;
+}
+.prep .qty-modal .row button {
+  flex: 1;
+}
+.prep .qty-modal .pad-keys {
+  gap: 6px;
+}
+.prep .qty-modal .pad-keys button {
+  height: clamp(42px, 13dvh, 64px);
+  padding: 0;
+}
