@@ -306,3 +306,31 @@ test('unlock uses a unique employee PIN even on a manager dashboard', async () =
   db.rpc = async () => ({ data: false })
   assert.equal((await unlock('2222')).status, 429)
 })
+
+test('scarce assignments reserve time, with the remaining workload balanced across eligible staff', () => {
+  const onlyA = { ...t, id: 'restricted', unavailable: ['b'], qty: 6, points: 1 }
+  const flexible = { ...t, id: 'flexible', qty: 6, points: 2 }
+  const plan = distribute({ ...p, tasks: [flexible, onlyA] }, [])
+  assert.ok(validPlan(plan))
+  assert.equal(plan.tasks.find((x) => x.id === 'restricted').who, 'a')
+  assert.equal(plan.tasks.find((x) => x.id === 'flexible').who, 'b')
+  const equal = distribute(
+    {
+      ...p,
+      tasks: [onlyA, ...Array.from({ length: 6 }, (_, i) => ({ ...t, id: String(i), qty: 1, points: 1 }))],
+    },
+    [],
+  )
+  assert.deepEqual(
+    staff.map((s) => equal.tasks.filter((x) => x.who === s.id).reduce((n, x) => n + x.qty, 0)),
+    [6, 6],
+  )
+})
+test('exclusion overrides an obsolete lock and hard-task rotation, including when nobody qualifies', () => {
+  const item = { ...t, locked: true, who: 'a', unavailable: ['a'] }
+  const history = [{ date: '2027-01-11', tasks: [{ ...t, who: 'b' }] }]
+  assert.equal(distribute({ ...p, tasks: [item] }, history).tasks[0].who, 'b')
+  const blocked = distribute({ ...p, tasks: [{ ...item, unavailable: ['a', 'b'] }] }, history)
+  assert.equal(blocked.tasks[0].who, '')
+  assert.equal(validPlan(blocked), false)
+})

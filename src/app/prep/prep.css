@@ -419,16 +419,70 @@
   color: #087755;
 }
 .prep .exclusions {
-  margin: 16px 0;
-  padding: 0 14px;
-  border: 1px solid #ccd6dc;
-  border-radius: 10px;
-  max-height: 280px;
-  overflow: auto;
+  margin-top: 18px;
 }
 .prep .exclusions summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  list-style: none;
+  margin: 0;
+  padding: 12px 16px;
+  min-height: 54px;
+  background: #153f48;
+  color: white;
+  border-radius: 10px;
+  font-weight: 700;
+  font-size: 18px;
   cursor: pointer;
-  font-weight: 600;
+}
+.prep .exclusions summary::-webkit-details-marker {
+  display: none;
+}
+.prep .exclusions summary span {
+  background: #e3f2ed;
+  color: #153f48;
+  padding: 5px 10px;
+  border-radius: 7px;
+  font-size: 15px;
+}
+.prep .exclusions[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.prep .employee-options {
+  overflow: auto;
+  max-height: 218px;
+  border: 1px solid #ccd6dc;
+  border-radius: 10px;
+  padding: 4px;
+}
+.prep .employee-options label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  margin: 0;
+  min-height: 50px;
+  padding: 6px 12px;
+  border-radius: 7px;
+}
+.prep .employee-options label:has(:checked) {
+  background: #fff1df;
+  color: #833709;
+  font-weight: 700;
+}
+.prep .exclusion-help {
+  margin: 9px 0 16px;
+  color: #435967;
+  line-height: 1.5;
+}
+.prep .exclusion-help b,
+.prep .exclusion-help strong {
+  display: block;
+  color: #90380d;
+  font-size: 16px;
+  letter-spacing: normal;
 }
 .prep .qty-modal {
   margin: auto;

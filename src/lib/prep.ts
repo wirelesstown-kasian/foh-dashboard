@@ -65,44 +65,66 @@ export function distribute(plan: Plan, history: Plan[]) {
   const recent = history
     .filter((p) => p.date < plan.date && Date.parse(plan.date) - Date.parse(p.date) <= 7 * 86400000)
     .flatMap((p) => p.tasks)
-  const result = plan.tasks.filter((t) => t.locked)
+  const keep = (t: Task) => t.locked && eligible(t, t.who)
+  const locked = plan.tasks.filter(keep)
   const pending: Task[] = []
-  for (const t of plan.tasks.filter((t) => !t.locked)) {
+  for (const t of plan.tasks.filter((t) => !keep(t))) {
     const existing = pending.find((x) => x.id === t.id)
     if (existing) existing.qty += t.qty
-    else pending.push({ ...t, who: '' })
+    else pending.push({ ...t, who: '', locked: false })
   }
   const load = (ts: Task[]) => ts.reduce((n, t) => n + duration(t) * [0, 1, 1.1, 1.2, 1.4, 1.6][t.points], 0)
-  for (const t of pending.sort(ordered)) {
-    let left = t.qty
-    while (left) {
-      const candidates = plan.staff
-        .map((s) => {
-          const mine = result.filter((x) => x.who === s.id)
-          let qty = left
-          if (t.split) {
-            let lo = 0,
-              hi = left
-            while (lo < hi) {
-              const mid = Math.ceil((lo + hi) / 2)
-              if (fits(s, [...mine, { ...t, qty: mid }])) lo = mid
-              else hi = mid - 1
+  // Reserve scarce capacity before flexible work. Never change an eligible manual lock.
+  const choices = new Map(
+    pending.map((t) => [
+      t,
+      plan.staff.filter((s) =>
+        fits(s, [...locked.filter((x) => x.who === s.id), t.split ? { ...t, qty: 1 } : t]),
+      ).length,
+    ]),
+  )
+  function allocate(queue: Task[]) {
+    const result = [...locked]
+    for (const t of queue) {
+      let left = t.qty
+      while (left) {
+        const candidates = plan.staff
+          .map((s) => {
+            const mine = result.filter((x) => x.who === s.id)
+            let qty = left
+            if (t.split) {
+              let lo = 0,
+                hi = left
+              while (lo < hi) {
+                const mid = Math.ceil((lo + hi) / 2)
+                if (fits(s, [...mine, { ...t, qty: mid }])) lo = mid
+                else hi = mid - 1
+              }
+              qty = lo
             }
-            qty = lo
-          }
-          if (!qty || !fits(s, [...mine, { ...t, qty }])) return null
-          const hard = recent.filter((x) => x.who === s.id && x.points >= 4)
-          const rotation =
-            t.points >= 4 ? hard.filter((x) => x.id === t.id).length * 2 + hard.length * 0.2 : 0
-          return { who: s.id, qty, score: rotation + load([...mine, { ...t, qty }]) / capacity(s) }
-        })
-        .filter((x) => x !== null)
-        .sort((a, b) => b.qty - a.qty || a.score - b.score)
-      const best = candidates[0]
-      const qty = best?.qty ?? left
-      result.push({ ...t, qty, who: best?.who ?? '' })
-      left -= qty
+            if (!qty || !fits(s, [...mine, { ...t, qty }])) return null
+            const hard = recent.filter((x) => x.who === s.id && x.points >= 4)
+            const rotation =
+              t.points >= 4 ? (hard.some((x) => x.id === t.id) ? 2 : 0) + Math.min(0.3, hard.length * 0.1) : 0
+            return { who: s.id, qty, score: rotation + load([...mine, { ...t, qty }]) / capacity(s) }
+          })
+          .filter((x) => x !== null)
+          .sort((a, b) => b.qty - a.qty || a.score - b.score)
+        const best = candidates[0]
+        const qty = best?.qty ?? left
+        result.push({ ...t, qty, who: best?.who ?? '' })
+        left -= qty
+      }
     }
+    return result
+  }
+  const priority = [...pending].sort((a, b) => choices.get(a)! - choices.get(b)! || ordered(a, b))
+  let result = allocate(priority)
+  // Scarcity can conflict with early deadlines. Retry in deadline order if it helps cover the shift.
+  const missing = (tasks: Task[]) => tasks.reduce((sum, t) => sum + (t.who ? 0 : duration(t)), 0)
+  if (missing(result)) {
+    const alternate = allocate(pending.sort(ordered))
+    if (missing(alternate) < missing(result)) result = alternate
   }
   return { ...plan, tasks: result.sort(ordered) }
 }

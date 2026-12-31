@@ -1,6 +1,6 @@
 'use client'
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { Delete } from 'lucide-react'
+import { ChevronDown, Delete, UserRoundMinus } from 'lucide-react'
 import { format, addDays, startOfWeek, endOfWeek, startOfMonth, endOfMonth, parseISO } from 'date-fns'
 import {
   capacity,
@@ -22,8 +22,9 @@ import { getBusinessDate, formatTime } from '@/lib/dateUtils'
 import './prep.css'
 
 const iso = (d: Date) => format(d, 'yyyy-MM-dd')
-const itemOrder = ['cook', 'kitchen', 'server', 'manager']
-const itemRank = (key: string) => (itemOrder.includes(key) ? itemOrder.indexOf(key) : itemOrder.length)
+const departmentOrder = ['cook', 'kitchen', 'server', 'manager']
+const departmentRank = (key: string) =>
+  departmentOrder.includes(key) ? departmentOrder.indexOf(key) : departmentOrder.length
 const tabs = ['Daily', 'Items', 'Audit', 'Reports', 'Settings']
 type Picks = Record<string, number>
 type Draft = { catalogVersion?: number; qty: Picks; scroll: number; plan?: Plan }
@@ -298,6 +299,7 @@ function Board({ pass, lock }: { pass: Pass; lock: () => void }) {
     .filter((p) => p.date <= businessDay || p.date === date)
     .sort((a, b) => b.date.localeCompare(a.date))
   const items = catalog.items.filter((i) => i.active)
+  const excluded = d.people.filter((person) => edit?.unavailable?.includes(person.id))
   const selected = items.filter((i) => qty[i.id] > 0)
   const minutes = selected.reduce((n, i) => n + qty[i.id] * i.minutes, 0)
   function navigate(next: string, key: string) {
@@ -479,14 +481,13 @@ function Board({ pass, lock }: { pass: Pass; lock: () => void }) {
         </div>
       </header>
       <nav>
-        {(tab === 'Items'
-          ? [...d.departments].sort((a, b) => itemRank(a.key) - itemRank(b.key))
-          : d.departments
-        ).map((a) => (
-          <button aria-pressed={a.key === department} key={a.key} onClick={() => navigate(date, a.key)}>
-            {a.label}
-          </button>
-        ))}
+        {[...d.departments]
+          .sort((a, b) => departmentRank(a.key) - departmentRank(b.key))
+          .map((a) => (
+            <button aria-pressed={a.key === department} key={a.key} onClick={() => navigate(date, a.key)}>
+              {a.label}
+            </button>
+          ))}
         {tab === 'Daily' && !plan && !d.submitted && (
           <>
             <button
@@ -632,6 +633,11 @@ function Board({ pass, lock }: { pass: Pass; lock: () => void }) {
                             <small>
                               {formatTime(t.due)} · {duration(t)} min
                             </small>
+                            {!s.id && !plan.staff.some((person) => eligible(t, person.id)) && (
+                              <p className="warn">
+                                No eligible employee on this shift. Check Unavailable and Qualified employees.
+                              </p>
+                            )}
                             <div>
                               <input
                                 aria-label={t.name + ' quantity'}
@@ -797,28 +803,43 @@ function Board({ pass, lock }: { pass: Pass; lock: () => void }) {
               <h2>Quantity by weekday</h2>
               <Weekdays days={edit.days} change={(days) => setEdit({ ...edit, days })} />
               <details className="exclusions">
-                <summary>
-                  Unavailable · {d.people.filter((p) => edit.unavailable?.includes(p.id)).length || 'None'}
+                <summary aria-describedby="unavailable-help">
+                  <UserRoundMinus size={21} aria-hidden /> Unavailable
+                  <span className="push">
+                    {excluded.length ? excluded.length + ' selected' : 'Select employees'}
+                  </span>
+                  <ChevronDown size={22} aria-hidden />
                 </summary>
-                <p>Checked employees cannot be assigned this item.</p>
-                {!d.people.length && <p>No active employees in {label}.</p>}
-                {d.people.map((p) => (
-                  <label key={p.id}>
-                    <input
-                      type="checkbox"
-                      checked={edit.unavailable?.includes(p.id) ?? false}
-                      onChange={(e) => {
-                        const ids = edit.unavailable ?? []
-                        setEdit({
-                          ...edit,
-                          unavailable: e.target.checked ? [...ids, p.id] : ids.filter((id) => id !== p.id),
-                        })
-                      }}
-                    />{' '}
-                    {p.name}
-                  </label>
-                ))}
+                <div className="employee-options">
+                  {!d.people.length && <p>No active employees in {label}.</p>}
+                  {d.people.map((p) => (
+                    <label key={p.id}>
+                      <input
+                        type="checkbox"
+                        checked={edit.unavailable?.includes(p.id) ?? false}
+                        onChange={(e) => {
+                          const ids = edit.unavailable ?? []
+                          setEdit({
+                            ...edit,
+                            unavailable: e.target.checked ? [...ids, p.id] : ids.filter((id) => id !== p.id),
+                          })
+                        }}
+                      />{' '}
+                      {p.name}
+                    </label>
+                  ))}
+                </div>
               </details>
+              <div className="exclusion-help" id="unavailable-help">
+                Employees checked here will never be assigned this prep item, even when you move tasks
+                manually.
+                {excluded.length > 0 && <b>Excluded: {excluded.map((p) => p.name).join(', ')}</b>}
+                {d.people.length > 0 && !d.people.some((p) => eligible(edit, p.id)) && (
+                  <strong role="alert">
+                    No one can take this item. Check availability and qualifications.
+                  </strong>
+                )}
+              </div>
               <label>
                 <input
                   type="checkbox"
